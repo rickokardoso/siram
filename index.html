@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIRAM-BMKG — Sistem Informasi & Analisis Intensitas Curah Hujan Maksimum</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .table-row-active {
+            background-color: #e0f2fe !important;
+            border-left: 4px solid #0284c7;
+        }
+
+        /* =========================================================
+           GAYA KHUSUS CETAK / SIMPAN SEBAGAI PDF (@media print)
+           ========================================================= */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm 14mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+                font-size: 10pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only-header {
+                display: flex !important;
+            }
+            header {
+                position: static !important;
+                background: #0f172a !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                padding: 12px 16px !important;
+                border-radius: 10px;
+                margin-bottom: 12px;
+            }
+            main {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            section, .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            table {
+                font-size: 9pt !important;
+            }
+            th, td {
+                padding: 6px 8px !important;
+            }
+            .table-row-active {
+                background-color: #f0f9ff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            canvas {
+                max-height: 220px !important;
+                width: 100% !important;
+            }
+            footer {
+                margin-top: 16px !important;
+                padding-top: 8px !important;
+                border-top: 1px solid #cbd5e1 !important;
+                color: #334155 !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Resmi SIRAM-BMKG -->
+    <header class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <!-- Logo Kekinian SIRAM-BMKG -->
+                <div class="h-12 px-3 rounded-xl bg-gradient-to-br from-sky-500/20 via-cyan-500/15 to-emerald-500/20 border border-sky-400/40 backdrop-blur-sm shadow-sm flex items-center gap-2.5 shrink-0">
+                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 shrink-0" aria-label="Ikon SIRAM-BMKG">
+                        <defs>
+                            <linearGradient id="siram-grad-hdr" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="55%" stop-color="#0ea5e9"/>
+                                <stop offset="100%" stop-color="#10b981"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#siram-grad-hdr)" opacity="0.22"/>
+                        <path d="M20 6 C20 6 10 17.5 10 24.5 C10 30.02 14.48 34.5 20 34.5 C25.52 34.5 30 30.02 30 24.5 C30 17.5 20 6 20 6 Z" fill="url(#siram-grad-hdr)"/>
+                        <path d="M13.5 25.5 Q17 22.5 20 25.5 T26.5 25.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="27" cy="11" r="2.2" fill="#34d399"/>
+                    </svg>
+                    <div class="flex flex-col leading-none select-none">
+                        <span class="text-base font-black tracking-wider bg-gradient-to-r from-white via-sky-200 to-cyan-300 bg-clip-text text-transparent">SIRAM</span>
+                        <span class="text-[10px] font-extrabold tracking-[0.22em] text-emerald-300 mt-0.5">BMKG</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SIRAM-BMKG</h1>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/30 text-sky-200">
+                            BMKG Stasiun Geofisika Malang @2026
+                        </span>
+                    </div>
+                    <p class="text-xs text-sky-100/90 mt-0.5">
+                        <strong>S</strong>istem <strong>I</strong>nformasi &amp; Analisis Intensitas Cu<strong>R</strong>ah Huj<strong>A</strong>n <strong>M</strong>aksimum
+                    </p>
+                </div>
+            </div>
+
+            <div class="no-print flex items-center gap-2 self-end sm:self-auto">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-900/80 border border-sky-700/60 text-sky-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Konversi Otomatis UTC &rarr; WIB (07:00 – 06:59)
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Metadata Ringkas Khusus Tampilan Cetak PDF -->
+        <div id="print-report-meta" class="hidden print-only-header items-center justify-between bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-700">
+            <div class="flex items-center gap-3">
+                <div class="h-9 px-2.5 rounded-lg bg-slate-900 border border-slate-700 flex items-center gap-2 shrink-0">
+                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 shrink-0" aria-label="Logo SIRAM-BMKG">
+                        <defs>
+                            <linearGradient id="siram-grad-prt" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#10b981"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M20 6 C20 6 10 17.5 10 24.5 C10 30.02 14.48 34.5 20 34.5 C25.52 34.5 30 30.02 30 24.5 C30 17.5 20 6 20 6 Z" fill="url(#siram-grad-prt)"/>
+                        <path d="M13.5 25.5 Q17 22.5 20 25.5 T26.5 25.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                    <div class="flex flex-col leading-none">
+                        <span class="text-xs font-black tracking-wider text-white">SIRAM</span>
+                        <span class="text-[8px] font-extrabold tracking-[0.2em] text-emerald-400">BMKG</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="font-bold text-slate-900">SIRAM-BMKG — Laporan Analisis Intensitas &amp; Curah Hujan Maksimum</span><br>
+                    <span id="print-meta-file">File: -</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <span id="print-meta-date" class="font-bold text-sky-800">Tanggal Pengamatan: -</span><br>
+                <span id="print-meta-col">Parameter: - | BMKG Stasiun Geofisika Malang @2026</span>
+            </div>
+        </div>
+
+        <!-- Bagian 1: Upload & Konfigurasi Kolom (Disembunyikan saat Print PDF) -->
+        <section class="no-print grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Area Dropzone Upload File -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">1. Input File Data Hujan (.dat / .csv)</h2>
+                        <span id="badge-file-status" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Menunggu File</span>
+                    </div>
+                    
+                    <label id="drop-zone" for="file-input" class="mt-2 flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-sky-300 rounded-xl bg-sky-50/40 hover:bg-sky-50 transition cursor-pointer p-4 text-center group">
+                        <div class="p-3 bg-white rounded-full shadow-sm text-sky-600 group-hover:scale-105 transition mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Klik untuk pilih atau seret file data ke sini</p>
+                        <p class="text-xs text-slate-500 mt-1">Timestamp input <strong class="text-sky-700">UTC</strong> otomatis dikonversi ke <strong class="text-sky-700">WIB (UTC+7)</strong> (<code class="text-sky-700 font-mono">.dat</code>, <code class="text-sky-700 font-mono">.csv</code>, <code class="text-sky-700 font-mono">.txt</code>)</p>
+                        <input id="file-input" type="file" accept=".dat,.csv,.txt" class="hidden" />
+                    </label>
+                </div>
+
+                <!-- Info File Terunggah -->
+                <div id="file-meta-box" class="hidden mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Nama File:</span>
+                        <span id="meta-filename" class="font-semibold text-slate-800 truncate max-w-[200px]">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Info Stasiun / Logger:</span>
+                        <span id="meta-station" class="font-medium text-slate-700 truncate max-w-[220px]">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Total Baris Data:</span>
+                        <span id="meta-rows" class="font-semibold text-sky-700">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konfigurasi Kolom & Pemilih Tanggal -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+                <div>
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">2. Parameter Kolom Hujan &amp; Tanggal Pengamatan (WIB)</h2>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Pemilih Kolom Curah Hujan -->
+                        <div>
+                            <label for="select-rain-col" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Kolom Curah Hujan (Satuan <span class="text-sky-600 font-mono">mm</span>)
+                            </label>
+                            <select id="select-rain-col" disabled class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 focus:border-sky-500 focus:ring-sky-500 p-2.5 border disabled:opacity-60">
+                                <option value="">-- Unggah data terlebih dahulu --</option>
+                            </select>
+                            <p id="col-hint" class="text-[11px] text-slate-500 mt-1">Otomatis mendeteksi kolom bersatuan "mm" pada header file.</p>
+                        </div>
+
+                        <!-- Mode Perhitungan Nilai -->
+                        <div>
+                            <label for="select-calc-mode" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Tipe Data Kolom Hujan
+                            </label>
+                            <select id="select-calc-mode" disabled class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-800 focus:border-sky-500 focus:ring-sky-500 p-2.5 border disabled:opacity-60">
+                                <option value="incremental">Langsung / Incremental (mm/menit, mis: PR_meas)</option>
+                                <option value="cumulative">Selisih / Akumulasi Kumulatif (diff antar menit, mis: PR_meas_Total)</option>
+                            </select>
+                            <p class="text-[11px] text-slate-500 mt-1">Pilih "Selisih" jika nilai terus bertambah sepanjang hari.</p>
+                        </div>
+                    </div>
+
+                    <!-- Pemilih Tanggal (Date Selector) + Navigasi -->
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <label for="select-date" class="block text-xs font-semibold text-slate-700">
+                                Tanggal Pengamatan — Siklus 07:00 WIB s.d. 06:59 WIB (+1 hari) (<span id="total-dates-count" class="text-sky-600">0</span> hari)
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <button id="btn-prev-date" type="button" disabled class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 transition">
+                                    &larr; Hari Sebelumnya
+                                </button>
+                                <button id="btn-next-date" type="button" disabled class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 transition">
+                                    Hari Berikutnya &rarr;
+                                </button>
+                            </div>
+                        </div>
+
+                        <select id="select-date" disabled class="w-full rounded-xl border-sky-300 bg-sky-50/50 text-sm font-medium text-slate-900 focus:border-sky-500 focus:ring-sky-500 p-2.5 border disabled:opacity-60">
+                            <option value="">-- Belum ada tanggal tersedia --</option>
+                        </select>
+
+                        <!-- Info Kelengkapan Menit pada Tanggal Terpilih -->
+                        <div id="completeness-banner" class="hidden mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900">
+                            <div class="flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span id="completeness-text">Data tercatat: -</span>
+                            </div>
+                            <span class="text-[11px] text-amber-700 font-medium">Slot menit kosong otomatis diisi 0 mm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Toggle Pratinjau Header & Data -->
+                <div class="flex items-center justify-between pt-2">
+                    <button id="btn-toggle-preview" type="button" disabled class="text-xs font-semibold text-sky-700 hover:text-sky-800 inline-flex items-center gap-1 disabled:opacity-40">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span id="preview-btn-label">Lihat Pratinjau Header &amp; Konversi Waktu (UTC &rarr; WIB)</span>
+                    </button>
+                    <span class="text-[11px] text-slate-400">Standar Meteorologi: 07:00 – 06:59 WIB</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Pratinjau Header & 5 Baris Data (Collapsible) -->
+        <section id="preview-panel" class="no-print hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Inspeksi Struktur Header &amp; Pratinjau Data (UTC &rarr; WIB)</h3>
+                    <p id="preview-station-full" class="text-xs text-slate-500 font-mono mt-0.5">-</p>
+                </div>
+                <div id="detected-mm-badges" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead id="preview-thead" class="bg-slate-50 text-slate-700"></thead>
+                    <tbody id="preview-tbody" class="divide-y divide-slate-100 bg-white font-mono text-[11px]"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Placeholder State Sebelum Data Dimuat -->
+        <section id="empty-state" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
+            <div class="mx-auto w-16 h-16 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Belum Ada Data Hujan yang Dianalisis</h3>
+            <p class="text-sm text-slate-500 max-w-lg mx-auto mt-1">
+                Silakan unggah file data logger (<code class="text-sky-700 font-semibold">.dat</code> atau <code class="text-sky-700 font-semibold">.csv</code>) pada kotak input di atas. Waktu perekaman <strong>UTC</strong> akan otomatis dikonversi ke <strong>WIB (UTC+7)</strong> dengan batas hari pengamatan pukul <strong>07:00 WIB</strong>.
+            </p>
+        </section>
+
+        <!-- Dashboard Hasil Analisis -->
+        <div id="analysis-dashboard" class="hidden space-y-6">
+
+            <!-- Mode View: Harian -->
+            <div id="single-day-view" class="space-y-6">
+                <!-- 4 Kartu KPI Ringkasan -->
+                <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- KPI 1: Total Hujan Harian -->
+                    <div class="print-card bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Hujan (07–07 WIB)</span>
+                            <span class="no-print p-2 rounded-xl bg-sky-50 text-sky-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="kpi-total-rain" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00</span>
+                            <span class="text-sm font-medium text-slate-500">mm</span>
+                        </div>
+                        <p id="kpi-rainy-minutes" class="text-xs text-slate-500 mt-1">0 menit tercatat hujan (&gt; 0 mm)</p>
+                    </div>
+
+                    <!-- KPI 2: Puncak Hujan 1 Menit -->
+                    <div class="print-card bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Puncak Hujan 1 Menit</span>
+                            <span class="no-print p-2 rounded-xl bg-blue-50 text-blue-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="kpi-max-1min" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00</span>
+                            <span class="text-sm font-medium text-slate-500">mm</span>
+                        </div>
+                        <p id="kpi-max-1min-time" class="text-xs text-slate-500 mt-1">Terjadi pada pukul --:-- WIB</p>
+                    </div>
+
+                    <!-- KPI 3: Intensitas Maks 5 Menit -->
+                    <div class="print-card bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Intensitas Maks 5 Menit</span>
+                            <span class="no-print p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="kpi-max-5min-int" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00</span>
+                            <span class="text-sm font-medium text-slate-500">mm/jam</span>
+                        </div>
+                        <p id="kpi-max-5min-r" class="text-xs text-slate-500 mt-1">Akumulasi 5 mnt: 0.00 mm</p>
+                    </div>
+
+                    <!-- KPI 4: Curah Hujan 1 Jam Maks -->
+                    <div class="print-card bg-white rounded-2xl p-5 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Curah Hujan 1 Jam Maks</span>
+                            <span class="no-print p-2 rounded-xl bg-teal-50 text-teal-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="kpi-max-60min" class="text-2xl sm:text-3xl font-bold text-slate-900">0.00</span>
+                            <span class="text-sm font-medium text-slate-500">mm</span>
+                        </div>
+                        <p id="kpi-max-60min-time" class="text-xs text-slate-500 mt-1">Rentang: --:-- s.d. --:-- WIB</p>
+                    </div>
+                </section>
+
+                <!-- Tabel Hasil 10 Durasi + Tombol Ekspor CSV & PDF -->
+                <section class="print-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Hasil Analisis Curah Hujan Maksimum &amp; Intensitas (10 Durasi)</h3>
+                            <p class="no-print text-xs text-slate-500 mt-0.5">Waktu ditampilkan dalam <strong>WIB (UTC+7)</strong> untuk siklus pengamatan 07:00 WIB s.d. 06:59 WIB (+1 hari). Klik baris untuk menyorot grafik.</p>
+                        </div>
+                        <div class="no-print flex flex-wrap items-center gap-2">
+                            <button id="btn-copy-tsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                Salin Excel
+                            </button>
+                            <button id="btn-export-day-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                Unduh CSV
+                            </button>
+                            <button id="btn-export-all-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-800 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                CSV Semua Hari
+                            </button>
+                            <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                Cetak / Simpan PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th scope="col" class="px-5 py-3.5 text-left font-semibold">Periode Waktu</th>
+                                    <th scope="col" class="px-5 py-3.5 text-right font-semibold">Durasi (menit)</th>
+                                    <th scope="col" class="px-5 py-3.5 text-right font-semibold">Curah Hujan Maks, R (mm)</th>
+                                    <th scope="col" class="px-5 py-3.5 text-right font-semibold">Intensitas Hujan, I (mm/jam)</th>
+                                    <th scope="col" class="px-5 py-3.5 text-center font-semibold">Rentang Waktu Puncak (WIB)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-tbody" class="divide-y divide-slate-100 bg-white">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Dua Grafik Interaktif: Hietograf & Kurva IDF -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Grafik 1: Hietograf Curah Hujan per Menit -->
+                    <div class="print-card lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Hietograf Curah Hujan per Menit (07:00 – 06:59 WIB)</h3>
+                                <p id="hyetograph-subtitle" class="text-xs text-slate-500">Sorotan durasi aktif: 60 menit</p>
+                            </div>
+                            <span id="highlight-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                Puncak: --:-- s.d. --:-- WIB
+                            </span>
+                        </div>
+                        <div class="relative w-full h-72 sm:h-80 flex-1">
+                            <canvas id="chart-hyetograph"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Grafik 2: Kurva Intensitas-Durasi (IDF) -->
+                    <div class="print-card lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                        <div class="mb-3">
+                            <h3 class="text-sm font-bold text-slate-800">Kurva Intensitas – Durasi (IDF Harian)</h3>
+                            <p class="text-xs text-slate-500">Hubungan durasi hujan (menit) terhadap intensitas maksimum (mm/jam)</p>
+                        </div>
+                        <div class="relative w-full h-72 sm:h-80 flex-1">
+                            <canvas id="chart-idf"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bagian Baru: Rekap Curah Hujan (CH) per Jam Waktu Lokal (WIB) -->
+                <section class="print-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base font-bold text-slate-800">Rekap Curah Hujan (CH) per Jam Waktu Lokal (WIB)</h3>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800">24 Jam Pengamatan (07:00 – 07:00 WIB)</span>
+                            </div>
+                            <p class="no-print text-xs text-slate-500 mt-0.5">Distribusi curah hujan tiap 60 menit dalam waktu lokal <strong>WIB (UTC+7)</strong> beserta padanan UTC dan klasifikasi intensitas BMKG. Klik baris jam untuk menyorot pada Hietograf.</p>
+                        </div>
+                        <div class="no-print flex flex-wrap items-center gap-2">
+                            <button id="btn-copy-hourly-tsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                Salin Excel CH/Jam
+                            </button>
+                            <button id="btn-export-hourly-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                Unduh CSV CH/Jam
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Batang Curah Hujan per Jam WIB -->
+                    <div class="p-5 bg-slate-50/60 border-b border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold text-slate-700">Grafik Distribusi Curah Hujan per Jam (WIB)</span>
+                            <span id="hourly-peak-badge" class="text-xs font-medium text-sky-800 bg-sky-100/80 px-2.5 py-0.5 rounded-full">Jam Terlebat: -</span>
+                        </div>
+                        <div class="relative w-full h-56 sm:h-64">
+                            <canvas id="chart-hourly"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Tabel 24 Jam Waktu Lokal WIB -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 text-center font-semibold">Jam Ke-</th>
+                                    <th scope="col" class="px-4 py-3 text-left font-semibold">Rentang Waktu Lokal (WIB)</th>
+                                    <th scope="col" class="px-4 py-3 text-center font-semibold">Padanan Waktu UTC</th>
+                                    <th scope="col" class="px-4 py-3 text-right font-semibold">Curah Hujan (mm)</th>
+                                    <th scope="col" class="px-4 py-3 text-right font-semibold">Kumulatif (mm)</th>
+                                    <th scope="col" class="px-4 py-3 text-center font-semibold">Menit Hujan</th>
+                                    <th scope="col" class="px-4 py-3 text-left font-semibold">Klasifikasi Intensitas / Jam (BMKG)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hourly-tbody" class="divide-y divide-slate-100 bg-white">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                            <tfoot id="hourly-tfoot" class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-200">
+                                <!-- Diisi oleh JS -->
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Mode View: Rekap Multi-Hari ("ALL_DATES") -->
+            <div id="multi-day-view" class="hidden space-y-6">
+                <section class="print-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Rekapitulasi Curah Hujan Maksimum &amp; Intensitas Semua Hari Pengamatan (07:00 – 06:59 WIB)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Menampilkan nilai R maksimum (mm) dan Intensitas maksimum (mm/jam) pada setiap hari pengamatan (WIB).</p>
+                        </div>
+                        <div class="no-print flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                            <button id="btn-export-all-csv-2" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                Unduh Rekap CSV
+                            </button>
+                            <button id="btn-export-pdf-2" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                Cetak / Simpan PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50 text-slate-700 font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3 text-left sticky left-0 bg-slate-50 z-10">Tanggal Pengamatan (07–07 WIB)</th>
+                                    <th class="px-3 py-3 text-right">Data (mnt)</th>
+                                    <th class="px-3 py-3 text-right">Total (mm)</th>
+                                    <th class="px-3 py-3 text-right">5 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">10 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">15 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">30 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">45 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">60 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">120 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">180 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">360 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                    <th class="px-3 py-3 text-right">720 mnt<br><span class="font-normal text-slate-400">R / I</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="multiday-tbody" class="divide-y divide-slate-100 bg-white">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer Resmi BMKG Stasiun Geofisika Malang @2026 -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-slate-500 border-t border-slate-200/80 mt-10">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 font-semibold text-slate-700">
+                <div class="h-7 px-2 rounded-lg bg-slate-900 flex items-center gap-1.5 shrink-0">
+                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" aria-label="Logo SIRAM-BMKG">
+                        <defs>
+                            <linearGradient id="siram-grad-ftr" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#10b981"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M20 6 C20 6 10 17.5 10 24.5 C10 30.02 14.48 34.5 20 34.5 C25.52 34.5 30 30.02 30 24.5 C30 17.5 20 6 20 6 Z" fill="url(#siram-grad-ftr)"/>
+                        <path d="M13.5 25.5 Q17 22.5 20 25.5 T26.5 25.5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
+                    <span class="text-[11px] font-black tracking-wider text-white">SIRAM<span class="text-emerald-400">-BMKG</span></span>
+                </div>
+                <span>SIRAM-BMKG — Sistem Informasi &amp; Analisis Intensitas Curah Hujan Maksimum</span>
+            </div>
+            <div class="font-semibold text-sky-800">
+                BMKG Stasiun Geofisika Malang @2026
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * STATE & KONSTANTA APLIKASI SIRAM-BMKG
+         * ============================================================================
+         */
+        const DURATIONS = [
+            { label: '5 menit', minutes: 5 },
+            { label: '10 menit', minutes: 10 },
+            { label: '15 menit', minutes: 15 },
+            { label: '30 menit', minutes: 30 },
+            { label: '45 menit', minutes: 45 },
+            { label: '1 jam (60 mnt)', minutes: 60 },
+            { label: '2 jam (120 mnt)', minutes: 120 },
+            { label: '3 jam (180 mnt)', minutes: 180 },
+            { label: '6 jam (360 mnt)', minutes: 360 },
+            { label: '12 jam (720 mnt)', minutes: 720 }
+        ];
+
+        const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        const appState = {
+            fileName: '',
+            hasLoggerHeader: false,
+            stationMeta: '',
+            headers: [],
+            units: [],
+            processTypes: [],
+            rawRecords: [],
+            availableDates: [],
+            selectedColIndex: -1,
+            calcMode: 'incremental',
+            selectedDate: '',
+            selectedDurationMin: 60,
+            customHighlightWindow: null, // { startIdx, endIdx, label } saat baris CH/Jam diklik
+            dailyCache: {},
+            hyetographChart: null,
+            idfChart: null,
+            hourlyChart: null
+        };
+
+        /**
+         * ============================================================================
+         * UTILITAS UMUM, KONVERSI UTC -> WIB & SIKLUS HARI 07:00 WIB
+         * ============================================================================
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-700 text-white border-emerald-600',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-700 text-white border-rose-600'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * Mengonversi indeks slot menit pengamatan (0..1440) ke string jam WIB.
+         * Slot 0   = 07:00 WIB (hari H)
+         * Slot 1019 = 23:59 WIB (hari H)
+         * Slot 1020 = 00:00 WIB (+1 hari)
+         * Slot 1439 = 06:59 WIB (+1 hari)
+         * Slot 1440 = 07:00 WIB (+1 hari)
+         */
+        function formatObsSlotToWIB(slotIndex, includeNextDayTag = true) {
+            const clamped = Math.max(0, Math.min(1440, slotIndex));
+            const totalMinutesFromMidnight = (7 * 60) + clamped; // 420 .. 1860
+            const isNextDay = totalMinutesFromMidnight >= 1440;
+            const modMinutes = totalMinutesFromMidnight % 1440;
+            const hh = String(Math.floor(modMinutes / 60)).padStart(2, '0');
+            const mm = String(modMinutes % 60).padStart(2, '0');
+            if (isNextDay && includeNextDayTag) {
+                return `${hh}:${mm} (+1h)`;
+            }
+            return `${hh}:${mm}`;
+        }
+
+        /**
+         * Menghasilkan label rentang tanggal pengamatan:
+         * Contoh: "2025-08-20 (07:00 WIB s.d. 21 Agu 06:59 WIB)"
+         */
+        function formatObsDateRangeLabel(obsDateStr) {
+            const parts = obsDateStr.split('-').map(Number);
+            const nextDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1));
+            const nextDay = String(nextDate.getUTCDate()).padStart(2, '0');
+            const nextMonthName = BULAN_ID[nextDate.getUTCMonth()];
+            return `${obsDateStr} (07:00 WIB s.d. ${nextDay} ${nextMonthName} 06:59 WIB)`;
+        }
+
+        /**
+         * Mengonversi komponen tanggal & jam UTC ke waktu WIB (UTC+7)
+         * serta menentukan Tanggal Pengamatan (pergantian hari pukul 07:00 WIB)
+         * dan indeks slot menit (0 = 07:00 WIB s.d. 1439 = 06:59 WIB +1 hari).
+         */
+        function convertUTCToWIBObservation(year, month, day, hourUTC, minuteUTC) {
+            // Waktu UTC dalam epoch ms
+            const utcMs = Date.UTC(year, month - 1, day, hourUTC, minuteUTC, 0);
+            // Tambah 7 jam untuk WIB
+            const wibMs = utcMs + (7 * 3600 * 1000);
+            const wibDate = new Date(wibMs);
+
+            const wibYear = wibDate.getUTCFullYear();
+            const wibMonth = String(wibDate.getUTCMonth() + 1).padStart(2, '0');
+            const wibDay = String(wibDate.getUTCDate()).padStart(2, '0');
+            const wibHour = wibDate.getUTCHours();
+            const wibMinute = wibDate.getUTCMinutes();
+
+            const wibDateStr = `${wibYear}-${wibMonth}-${wibDay}`;
+            const wibTimeStr = `${String(wibHour).padStart(2, '0')}:${String(wibMinute).padStart(2, '0')}`;
+            const wibFullStr = `${wibDateStr} ${wibTimeStr} WIB`;
+
+            // Pergantian hari pengamatan pada pukul 07:00 WIB:
+            // Kurangi 7 jam dari WIB (sama dengan tanggal UTC) untuk menentukan tanggal pengamatan
+            const obsRefDate = new Date(wibMs - (7 * 3600 * 1000));
+            const obsYear = obsRefDate.getUTCFullYear();
+            const obsMonth = String(obsRefDate.getUTCMonth() + 1).padStart(2, '0');
+            const obsDay = String(obsRefDate.getUTCDate()).padStart(2, '0');
+            const obsDateStr = `${obsYear}-${obsMonth}-${obsDay}`;
+
+            // Slot menit dalam siklus 24 jam pengamatan (0 = 07:00 WIB, 1439 = 06:59 WIB)
+            const obsSlotIdx = ((wibHour - 7 + 24) % 24) * 60 + wibMinute;
+
+            return {
+                wibFullStr,
+                wibDateStr,
+                wibTimeStr,
+                obsDateStr,
+                obsSlotIdx
+            };
+        }
+
+        function formatNumberID(num, decimals = 2) {
+            return Number(num).toLocaleString('id-ID', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * Klasifikasi Intensitas Curah Hujan per Jam menurut standar BMKG
+         */
+        function classifyHourlyBMKG(rainMm) {
+            if (rainMm <= 0) {
+                return { label: 'Tidak Ada Hujan (0 mm)', badgeClass: 'bg-slate-100 text-slate-500' };
+            } else if (rainMm < 1.0) {
+                return { label: 'Hujan Sangat Ringan (< 1 mm)', badgeClass: 'bg-sky-50 text-sky-700 border border-sky-200' };
+            } else if (rainMm <= 5.0) {
+                return { label: 'Hujan Ringan (1 – 5 mm)', badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+            } else if (rainMm <= 10.0) {
+                return { label: 'Hujan Sedang (5 – 10 mm)', badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200' };
+            } else if (rainMm <= 20.0) {
+                return { label: 'Hujan Lebat (10 – 20 mm)', badgeClass: 'bg-orange-100 text-orange-800 border border-orange-300' };
+            } else {
+                return { label: 'Hujan Sangat Lebat (> 20 mm)', badgeClass: 'bg-rose-100 text-rose-800 border border-rose-300' };
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        /**
+         * ============================================================================
+         * PARSER FILE DATA LOGGER (.dat / .csv) & DETEKSI KOLOM
+         * ============================================================================
+         */
+        function parseLoggerDataContent(text, fileName) {
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                throw new Error('File kosong atau format tidak valid.');
+            }
+
+            const firstRow = parseCSVLine(lines[0]);
+            const hasLoggerHeader = firstRow[0] && firstRow[0].toUpperCase() === 'TOA5';
+
+            let headers = [];
+            let units = [];
+            let processTypes = [];
+            let dataStartIndex = 0;
+            let stationMeta = 'Data Logger CSV/DAT';
+
+            if (hasLoggerHeader && lines.length >= 5) {
+                stationMeta = firstRow.slice(1).filter(Boolean).join(' | ');
+                headers = parseCSVLine(lines[1]);
+                units = parseCSVLine(lines[2]);
+                processTypes = parseCSVLine(lines[3]);
+                dataStartIndex = 4;
+            } else {
+                headers = firstRow;
+                const secondRow = parseCSVLine(lines[1]);
+                const looksLikeData = /^\d{4}-\d{2}-\d{2}/.test(secondRow[0]) || !isNaN(parseFloat(secondRow[1]));
+                if (!looksLikeData && lines.length >= 3) {
+                    units = secondRow;
+                    dataStartIndex = 2;
+                } else {
+                    units = headers.map(() => '');
+                    dataStartIndex = 1;
+                }
+            }
+
+            let tsColIdx = headers.findIndex(h => h.toUpperCase().includes('TIMESTAMP') || h.toUpperCase().includes('DATE') || h.toUpperCase().includes('TIME'));
+            if (tsColIdx === -1) tsColIdx = 0;
+
+            const rawRecords = [];
+            const dateSet = new Set();
+
+            for (let i = dataStartIndex; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                if (cols.length < 2) continue;
+
+                const tsRaw = cols[tsColIdx];
+                const match = tsRaw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+                if (!match) continue;
+
+                const yearUTC = parseInt(match[1], 10);
+                const monthUTC = parseInt(match[2], 10);
+                const dayUTC = parseInt(match[3], 10);
+                const hourUTC = parseInt(match[4], 10);
+                const minuteUTC = parseInt(match[5], 10);
+                if (hourUTC < 0 || hourUTC > 23 || minuteUTC < 0 || minuteUTC > 59) continue;
+
+                // Konversi timestamp UTC -> WIB (UTC+7) & Tentukan Tanggal Pengamatan (batas 07:00 WIB)
+                const wibInfo = convertUTCToWIBObservation(yearUTC, monthUTC, dayUTC, hourUTC, minuteUTC);
+
+                const numValues = cols.map((val, idx) => {
+                    if (idx === tsColIdx) return val;
+                    const parsed = parseFloat(val);
+                    return isNaN(parsed) ? 0 : parsed;
+                });
+
+                rawRecords.push({
+                    utcRaw: tsRaw,
+                    wibFullStr: wibInfo.wibFullStr,
+                    wibTimeStr: wibInfo.wibTimeStr,
+                    dateStr: wibInfo.obsDateStr,
+                    minuteIdx: wibInfo.obsSlotIdx,
+                    rawCols: cols,
+                    values: numValues
+                });
+                dateSet.add(wibInfo.obsDateStr);
+            }
+
+            if (rawRecords.length === 0) {
+                throw new Error('Tidak ditemukan baris data dengan TIMESTAMP UTC yang valid (YYYY-MM-DD HH:MM:SS).');
+            }
+
+            const availableDates = Array.from(dateSet).sort();
+
+            appState.fileName = fileName;
+            appState.hasLoggerHeader = hasLoggerHeader;
+            appState.stationMeta = stationMeta;
+            appState.headers = headers;
+            appState.units = units;
+            appState.processTypes = processTypes;
+            appState.rawRecords = rawRecords;
+            appState.availableDates = availableDates;
+
+            populateColumnDropdown();
+            recomputeAllDates();
+            populateDateDropdown();
+            updateMetadataUI();
+
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('analysis-dashboard').classList.remove('hidden');
+
+            const rainiestDate = findRainiestDate();
+            appState.selectedDate = rainiestDate || availableDates[0];
+            document.getElementById('select-date').value = appState.selectedDate;
+            onDateSelectionChanged();
+
+            showToast(`Berhasil memuat ${rawRecords.length.toLocaleString('id-ID')} baris data (${availableDates.length} hari pengamatan WIB).`, 'success');
+        }
+
+        function populateColumnDropdown() {
+            const selectCol = document.getElementById('select-rain-col');
+            const selectMode = document.getElementById('select-calc-mode');
+            selectCol.innerHTML = '';
+
+            const mmIndices = [];
+            const numericIndices = [];
+
+            appState.headers.forEach((h, idx) => {
+                if (idx === 0) return;
+                const unit = (appState.units[idx] || '').trim();
+                if (unit.toLowerCase() === 'mm') {
+                    mmIndices.push(idx);
+                }
+                const sampleVal = appState.rawRecords[0]?.values[idx];
+                if (typeof sampleVal === 'number') {
+                    numericIndices.push(idx);
+                }
+            });
+
+            if (mmIndices.length > 0) {
+                const groupMm = document.createElement('optgroup');
+                groupMm.label = 'Kolom Terdeteksi Satuan "mm"';
+                mmIndices.forEach(idx => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.textContent = `[Kolom ${idx}] ${appState.headers[idx]} (${appState.units[idx]})`;
+                    groupMm.appendChild(opt);
+                });
+                selectCol.appendChild(groupMm);
+            }
+
+            const otherIndices = numericIndices.filter(idx => !mmIndices.includes(idx));
+            if (otherIndices.length > 0) {
+                const groupOther = document.createElement('optgroup');
+                groupOther.label = 'Kolom Numerik Lainnya';
+                otherIndices.forEach(idx => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    const unitStr = appState.units[idx] ? ` (${appState.units[idx]})` : '';
+                    const isLastTwo = idx >= appState.headers.length - 2 ? ' [2 Kolom Terakhir]' : '';
+                    opt.textContent = `[Kolom ${idx}] ${appState.headers[idx]}${unitStr}${isLastTwo}`;
+                    groupOther.appendChild(opt);
+                });
+                selectCol.appendChild(groupOther);
+            }
+
+            let defaultCol = mmIndices.length > 0
+                ? mmIndices[0]
+                : (numericIndices.length > 0 ? numericIndices[numericIndices.length - 1] : 1);
+
+            selectCol.value = defaultCol;
+            appState.selectedColIndex = parseInt(defaultCol, 10);
+
+            autoDetectCalcMode(appState.selectedColIndex);
+
+            selectCol.disabled = false;
+            selectMode.disabled = false;
+
+            const hintEl = document.getElementById('col-hint');
+            if (mmIndices.length > 0) {
+                hintEl.innerHTML = `Terdeteksi <strong>${mmIndices.length} kolom</strong> bersatuan <code class="text-sky-700 font-mono">mm</code>: ${mmIndices.map(i => appState.headers[i]).join(', ')}.`;
+            } else {
+                hintEl.textContent = 'Header satuan "mm" tidak ditemukan; menampilkan semua kolom numerik.';
+            }
+        }
+
+        function autoDetectCalcMode(colIdx) {
+            const colName = (appState.headers[colIdx] || '').toLowerCase();
+            const selectMode = document.getElementById('select-calc-mode');
+            if (colName.includes('total') || colName.includes('cum') || colName.includes('acc')) {
+                selectMode.value = 'cumulative';
+                appState.calcMode = 'cumulative';
+            } else {
+                selectMode.value = 'incremental';
+                appState.calcMode = 'incremental';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * KALKULASI HIDROLOGI PER TANGGAL PENGAMATAN (07:00 WIB - 06:59 WIB +1 HARI)
+         * ============================================================================
+         */
+        function recomputeAllDates() {
+            appState.dailyCache = {};
+
+            const grouped = {};
+            appState.availableDates.forEach(d => { grouped[d] = []; });
+            appState.rawRecords.forEach(rec => {
+                if (grouped[rec.dateStr]) {
+                    grouped[rec.dateStr].push(rec);
+                }
+            });
+
+            let prevDayLastCumValue = null;
+
+            appState.availableDates.forEach(dateStr => {
+                const records = grouped[dateStr];
+                records.sort((a, b) => a.minuteIdx - b.minuteIdx);
+
+                const minuteSeries = new Float64Array(1440);
+                const presentMask = new Uint8Array(1440);
+
+                let firstMin = 1440;
+                let lastMin = -1;
+                let uniqueRecordedCount = 0;
+
+                if (appState.calcMode === 'incremental') {
+                    for (const rec of records) {
+                        const m = rec.minuteIdx;
+                        const val = Math.max(0, rec.values[appState.selectedColIndex] || 0);
+                        if (presentMask[m] === 0) {
+                            uniqueRecordedCount++;
+                            presentMask[m] = 1;
+                        }
+                        minuteSeries[m] += val;
+                        if (m < firstMin) firstMin = m;
+                        if (m > lastMin) lastMin = m;
+                    }
+                } else {
+                    for (const rec of records) {
+                        const m = rec.minuteIdx;
+                        const currVal = rec.values[appState.selectedColIndex] || 0;
+                        if (presentMask[m] === 0) {
+                            uniqueRecordedCount++;
+                            presentMask[m] = 1;
+                        }
+                        let diff = 0;
+                        if (prevDayLastCumValue !== null) {
+                            diff = currVal >= prevDayLastCumValue ? (currVal - prevDayLastCumValue) : currVal;
+                        }
+                        prevDayLastCumValue = currVal;
+                        minuteSeries[m] += Math.max(0, diff);
+                        if (m < firstMin) firstMin = m;
+                        if (m > lastMin) lastMin = m;
+                    }
+                }
+
+                let totalRain = 0;
+                let rainyMinutes = 0;
+                let max1MinVal = 0;
+                let max1MinIdx = 0;
+
+                for (let m = 0; m < 1440; m++) {
+                    const v = minuteSeries[m];
+                    totalRain += v;
+                    if (v > 0) rainyMinutes++;
+                    if (v > max1MinVal) {
+                        max1MinVal = v;
+                        max1MinIdx = m;
+                    }
+                }
+
+                const prefixSum = new Float64Array(1441);
+                for (let m = 0; m < 1440; m++) {
+                    prefixSum[m + 1] = prefixSum[m] + minuteSeries[m];
+                }
+
+                const durationResults = DURATIONS.map(d => {
+                    const k = d.minutes;
+                    let maxR = -1;
+                    let bestStartIdx = 0;
+
+                    for (let start = 0; start <= 1440 - k; start++) {
+                        const sumWindow = prefixSum[start + k] - prefixSum[start];
+                        if (sumWindow > maxR) {
+                            maxR = sumWindow;
+                            bestStartIdx = start;
+                        }
+                    }
+
+                    if (maxR < 0 || maxR < 1e-9) maxR = 0;
+
+                    const intensity = maxR * (60 / k);
+                    const startTimeStr = formatObsSlotToWIB(bestStartIdx, true);
+                    const endTimeStr = formatObsSlotToWIB(bestStartIdx + k, true);
+
+                    return {
+                        label: d.label,
+                        minutes: k,
+                        maxR,
+                        intensity,
+                        startIdx: bestStartIdx,
+                        endIdx: bestStartIdx + k,
+                        rangeText: maxR > 0 ? `${startTimeStr} – ${endTimeStr} WIB` : 'Tidak ada hujan'
+                    };
+                });
+
+                // Kalkulasi Rekap Curah Hujan (CH) per Jam Waktu Lokal (24 interval: 07:00 WIB s.d. 07:00 WIB +1)
+                const hourlyResults = [];
+                let cumulativeRain = 0;
+                for (let h = 0; h < 24; h++) {
+                    const startIdx = h * 60;
+                    const endIdx = startIdx + 60;
+                    let hourRain = 0;
+                    let hourRainyMinutes = 0;
+                    for (let m = startIdx; m < endIdx; m++) {
+                        const val = minuteSeries[m];
+                        hourRain += val;
+                        if (val > 0) hourRainyMinutes++;
+                    }
+                    if (hourRain < 1e-9) hourRain = 0;
+                    cumulativeRain += hourRain;
+
+                    const wibStartHour = (7 + h) % 24;
+                    const wibEndHour = (7 + h + 1) % 24;
+                    const isNextDayStart = (7 + h) >= 24;
+                    const isNextDayEnd = (7 + h + 1) >= 24;
+
+                    const startStr = `${String(wibStartHour).padStart(2, '0')}:00`;
+                    const endStr = `${String(wibEndHour).padStart(2, '0')}:00`;
+                    const nextTag = isNextDayStart ? ' (+1)' : (isNextDayEnd ? ' (+1)' : '');
+                    const wibRangeLabel = `${startStr} – ${endStr} WIB${nextTag}`;
+
+                    // Padanan waktu UTC (h = 0 -> 00:00-01:00 UTC, h = 23 -> 23:00-00:00 UTC)
+                    const utcStartStr = `${String(h).padStart(2, '0')}:00`;
+                    const utcEndStr = `${String((h + 1) % 24).padStart(2, '0')}:00`;
+                    const utcRangeLabel = `${utcStartStr} – ${utcEndStr} UTC`;
+
+                    const classification = classifyHourlyBMKG(hourRain);
+
+                    hourlyResults.push({
+                        hourIndex: h + 1,
+                        startIdx,
+                        endIdx,
+                        shortLabel: `${startStr}${isNextDayStart ? ' (+1)' : ''}`,
+                        wibRangeLabel,
+                        utcRangeLabel,
+                        rainMm: hourRain,
+                        cumulativeMm: cumulativeRain,
+                        rainyMinutes: hourRainyMinutes,
+                        classification
+                    });
+                }
+
+                appState.dailyCache[dateStr] = {
+                    dateStr,
+                    obsRangeLabel: formatObsDateRangeLabel(dateStr),
+                    records,
+                    minuteSeries,
+                    uniqueRecordedCount,
+                    firstTimeStr: firstMin <= lastMin ? `${formatObsSlotToWIB(firstMin, true)} WIB` : '--:--',
+                    lastTimeStr: firstMin <= lastMin ? `${formatObsSlotToWIB(lastMin, true)} WIB` : '--:--',
+                    totalRain,
+                    rainyMinutes,
+                    max1MinVal,
+                    max1MinTimeStr: max1MinVal > 0 ? `${formatObsSlotToWIB(max1MinIdx, true)} WIB` : '--:--',
+                    durationResults,
+                    hourlyResults
+                };
+            });
+        }
+
+        function findRainiestDate() {
+            let bestDate = '';
+            let maxTotal = -1;
+            appState.availableDates.forEach(d => {
+                const info = appState.dailyCache[d];
+                if (info && info.totalRain > maxTotal) {
+                    maxTotal = info.totalRain;
+                    bestDate = d;
+                }
+            });
+            return bestDate;
+        }
+
+        /**
+         * ============================================================================
+         * PEMBARUAN UI: DROPDOWN TANGGAL, PRATINJAU HEADER, KPI, TABEL & GRAFIK
+         * ============================================================================
+         */
+        function populateDateDropdown() {
+            const selectDate = document.getElementById('select-date');
+            const currentVal = appState.selectedDate;
+            selectDate.innerHTML = '';
+
+            const allOpt = document.createElement('option');
+            allOpt.value = 'ALL_DATES';
+            allOpt.textContent = `📊 Semua Tanggal Pengamatan (Rekap Multi-Hari — ${appState.availableDates.length} hari)`;
+            selectDate.appendChild(allOpt);
+
+            appState.availableDates.forEach(dateStr => {
+                const info = appState.dailyCache[dateStr];
+                const opt = document.createElement('option');
+                opt.value = dateStr;
+                const rainIndicator = info.totalRain > 0 ? '🌧️' : '☀️';
+                opt.textContent = `${rainIndicator} ${info.obsRangeLabel}  |  ${info.uniqueRecordedCount.toLocaleString('id-ID')} mnt  |  Total: ${formatNumberID(info.totalRain, 2)} mm`;
+                selectDate.appendChild(opt);
+            });
+
+            selectDate.disabled = false;
+            document.getElementById('total-dates-count').textContent = appState.availableDates.length;
+
+            if (currentVal && (currentVal === 'ALL_DATES' || appState.dailyCache[currentVal])) {
+                selectDate.value = currentVal;
+            }
+        }
+
+        function updateMetadataUI() {
+            document.getElementById('badge-file-status').textContent = 'File Terbaca (UTC → WIB)';
+            document.getElementById('badge-file-status').className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+
+            document.getElementById('file-meta-box').classList.remove('hidden');
+            document.getElementById('meta-filename').textContent = appState.fileName;
+            document.getElementById('meta-station').textContent = appState.stationMeta;
+            document.getElementById('meta-rows').textContent = `${appState.rawRecords.length.toLocaleString('id-ID')} baris (${appState.availableDates.length} hari pengamatan)`;
+
+            document.getElementById('btn-toggle-preview').disabled = false;
+            document.getElementById('preview-station-full').textContent = `Metadata Stasiun: ${appState.stationMeta}`;
+
+            const badgesContainer = document.getElementById('detected-mm-badges');
+            badgesContainer.innerHTML = '';
+            appState.headers.forEach((h, idx) => {
+                const u = (appState.units[idx] || '').trim();
+                if (u.toLowerCase() === 'mm') {
+                    const span = document.createElement('span');
+                    span.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-mono font-semibold';
+                    span.textContent = `${h} [${u}]`;
+                    badgesContainer.appendChild(span);
+                }
+            });
+        }
+
+        function updatePrintHeaderMetadata() {
+            const colName = appState.headers[appState.selectedColIndex] || '-';
+            const modeLabel = appState.calcMode === 'incremental' ? 'Incremental' : 'Kumulatif';
+            document.getElementById('print-meta-file').textContent = `File: ${appState.fileName}`;
+            if (appState.selectedDate === 'ALL_DATES') {
+                document.getElementById('print-meta-date').textContent = `Periode: Rekap Semua Hari Pengamatan (${appState.availableDates.length} hari)`;
+            } else {
+                const info = appState.dailyCache[appState.selectedDate];
+                document.getElementById('print-meta-date').textContent = info
+                    ? `Tanggal Pengamatan: ${info.obsRangeLabel}`
+                    : `Tanggal Pengamatan: ${appState.selectedDate}`;
+            }
+            document.getElementById('print-meta-col').textContent = `Parameter: ${colName} (${modeLabel})`;
+        }
+
+        function updatePreviewTable(dateStr) {
+            const thead = document.getElementById('preview-thead');
+            const tbody = document.getElementById('preview-tbody');
+
+            let headerHtml = '<tr>';
+            headerHtml += `<th class="px-3 py-2 text-left font-semibold whitespace-nowrap bg-emerald-50 text-emerald-900">Waktu Lokal (WIB)<div class="text-[10px] font-mono text-emerald-700">UTC + 7 Jam</div></th>`;
+            headerHtml += `<th class="px-3 py-2 text-left font-semibold whitespace-nowrap bg-amber-50 text-amber-900">Tgl Pengamatan<div class="text-[10px] font-mono text-amber-700">Batas 07:00 WIB</div></th>`;
+            appState.headers.forEach((h, idx) => {
+                const u = appState.units[idx] ? `<div class="text-[10px] font-mono text-sky-600">${appState.units[idx]}</div>` : '';
+                const isSelected = idx === appState.selectedColIndex ? 'bg-sky-100/80 text-sky-900' : '';
+                const extraTag = idx === 0 ? '<div class="text-[10px] font-mono text-slate-400">Input UTC</div>' : '';
+                headerHtml += `<th class="px-3 py-2 text-left font-semibold whitespace-nowrap ${isSelected}">${h}${u}${extraTag}</th>`;
+            });
+            headerHtml += '</tr>';
+            thead.innerHTML = headerHtml;
+
+            const sampleRows = (dateStr && dateStr !== 'ALL_DATES' && appState.dailyCache[dateStr])
+                ? appState.dailyCache[dateStr].records.slice(0, 5)
+                : appState.rawRecords.slice(0, 5);
+
+            tbody.innerHTML = sampleRows.map(rec => {
+                const wibCell = `<td class="px-3 py-1.5 whitespace-nowrap bg-emerald-50/60 font-bold text-emerald-800">${rec.wibFullStr}</td>`;
+                const obsCell = `<td class="px-3 py-1.5 whitespace-nowrap bg-amber-50/60 font-semibold text-amber-900">${rec.dateStr}</td>`;
+                const cells = rec.rawCols.map((val, idx) => {
+                    const isSelected = idx === appState.selectedColIndex ? 'bg-sky-50/80 font-bold text-sky-800' : 'text-slate-600';
+                    return `<td class="px-3 py-1.5 whitespace-nowrap ${isSelected}">${val}</td>`;
+                }).join('');
+                return `<tr>${wibCell}${obsCell}${cells}</tr>`;
+            }).join('');
+        }
+
+        function onDateSelectionChanged() {
+            const selectDate = document.getElementById('select-date');
+            appState.selectedDate = selectDate.value;
+            appState.customHighlightWindow = null;
+
+            updateNavButtons();
+            updatePreviewTable(appState.selectedDate);
+            updatePrintHeaderMetadata();
+
+            if (appState.selectedDate === 'ALL_DATES') {
+                document.getElementById('single-day-view').classList.add('hidden');
+                document.getElementById('multi-day-view').classList.remove('hidden');
+                document.getElementById('completeness-banner').classList.add('hidden');
+                renderMultiDayTable();
+            } else {
+                document.getElementById('single-day-view').classList.remove('hidden');
+                document.getElementById('multi-day-view').classList.add('hidden');
+                renderSingleDayDashboard(appState.selectedDate);
+            }
+        }
+
+        function updateNavButtons() {
+            const btnPrev = document.getElementById('btn-prev-date');
+            const btnNext = document.getElementById('btn-next-date');
+            const idx = appState.availableDates.indexOf(appState.selectedDate);
+
+            if (appState.selectedDate === 'ALL_DATES' || idx === -1) {
+                btnPrev.disabled = true;
+                btnNext.disabled = appState.availableDates.length === 0;
+            } else {
+                btnPrev.disabled = idx <= 0;
+                btnNext.disabled = idx >= appState.availableDates.length - 1;
+            }
+        }
+
+        function renderSingleDayDashboard(dateStr) {
+            const data = appState.dailyCache[dateStr];
+            if (!data) return;
+
+            const banner = document.getElementById('completeness-banner');
+            const compText = document.getElementById('completeness-text');
+            banner.classList.remove('hidden');
+            compText.innerHTML = `Periode pengamatan <strong>${data.obsRangeLabel}</strong> — Data terekam pukul <strong>${data.firstTimeStr} s.d. ${data.lastTimeStr}</strong> (<strong>${data.uniqueRecordedCount.toLocaleString('id-ID')}</strong> dari 1.440 menit)`;
+
+            document.getElementById('kpi-total-rain').textContent = formatNumberID(data.totalRain, 2);
+            document.getElementById('kpi-rainy-minutes').textContent = `${data.rainyMinutes.toLocaleString('id-ID')} menit tercatat hujan (> 0 mm)`;
+
+            document.getElementById('kpi-max-1min').textContent = formatNumberID(data.max1MinVal, 2);
+            document.getElementById('kpi-max-1min-time').textContent = data.max1MinVal > 0
+                ? `Terjadi pada pukul ${data.max1MinTimeStr}`
+                : 'Tidak ada kejadian hujan';
+
+            const dur5 = data.durationResults.find(d => d.minutes === 5);
+            document.getElementById('kpi-max-5min-int').textContent = formatNumberID(dur5.intensity, 2);
+            document.getElementById('kpi-max-5min-r').textContent = `Akumulasi 5 mnt: ${formatNumberID(dur5.maxR, 2)} mm`;
+
+            const dur60 = data.durationResults.find(d => d.minutes === 60);
+            document.getElementById('kpi-max-60min').textContent = formatNumberID(dur60.maxR, 2);
+            document.getElementById('kpi-max-60min-time').textContent = dur60.maxR > 0
+                ? `Rentang: ${dur60.rangeText}`
+                : 'Rentang: --:-- s.d. --:-- WIB';
+
+            const tbody = document.getElementById('results-tbody');
+            tbody.innerHTML = '';
+
+            data.durationResults.forEach(row => {
+                const tr = document.createElement('tr');
+                const isActive = !appState.customHighlightWindow && row.minutes === appState.selectedDurationMin;
+                tr.className = `cursor-pointer hover:bg-sky-50/70 transition ${isActive ? 'table-row-active' : ''}`;
+                tr.innerHTML = `
+                    <td class="px-5 py-3 font-semibold text-slate-800 whitespace-nowrap">${row.label}</td>
+                    <td class="px-5 py-3 text-right font-mono text-slate-600">${row.minutes}</td>
+                    <td class="px-5 py-3 text-right font-mono font-bold text-sky-700">${formatNumberID(row.maxR, 2)}</td>
+                    <td class="px-5 py-3 text-right font-mono font-semibold text-slate-800">${formatNumberID(row.intensity, 2)}</td>
+                    <td class="px-5 py-3 text-center">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-mono ${row.maxR > 0 ? 'bg-slate-100 text-slate-700' : 'text-slate-400'}">
+                            ${row.rangeText}
+                        </span>
+                    </td>
+                `;
+                tr.addEventListener('click', () => {
+                    appState.customHighlightWindow = null;
+                    appState.selectedDurationMin = row.minutes;
+                    renderSingleDayDashboard(dateStr);
+                });
+                tbody.appendChild(tr);
+            });
+
+            renderHourlySection(data);
+            renderHyetographChart(data);
+            renderIDFChart(data);
+        }
+
+        /**
+         * Merender Tabel & Grafik Batang Rekap Curah Hujan per Jam Waktu Lokal (WIB)
+         */
+        function renderHourlySection(dayData) {
+            const tbody = document.getElementById('hourly-tbody');
+            const tfoot = document.getElementById('hourly-tfoot');
+            tbody.innerHTML = '';
+
+            let peakHour = null;
+            dayData.hourlyResults.forEach(hRow => {
+                if (!peakHour || hRow.rainMm > peakHour.rainMm) {
+                    peakHour = hRow;
+                }
+            });
+
+            const peakBadge = document.getElementById('hourly-peak-badge');
+            if (peakHour && peakHour.rainMm > 0) {
+                peakBadge.textContent = `Jam Terlebat: ${peakHour.wibRangeLabel} (${formatNumberID(peakHour.rainMm, 2)} mm)`;
+            } else {
+                peakBadge.textContent = 'Jam Terlebat: Tidak ada hujan (0,00 mm)';
+            }
+
+            dayData.hourlyResults.forEach(hRow => {
+                const tr = document.createElement('tr');
+                const isHighlighted = appState.customHighlightWindow &&
+                    appState.customHighlightWindow.startIdx === hRow.startIdx &&
+                    appState.customHighlightWindow.endIdx === hRow.endIdx;
+                const isPeak = peakHour && peakHour.rainMm > 0 && hRow.hourIndex === peakHour.hourIndex;
+
+                tr.className = `cursor-pointer hover:bg-sky-50/70 transition ${isHighlighted ? 'table-row-active' : (isPeak ? 'bg-amber-50/40' : '')}`;
+                tr.title = 'Klik untuk menyorot interval jam ini pada Grafik Hietograf';
+
+                const rainCellClass = hRow.rainMm > 0 ? 'font-bold text-sky-700' : 'text-slate-400';
+                const peakTag = isPeak ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">PUNCAK</span>' : '';
+
+                tr.innerHTML = `
+                    <td class="px-4 py-2.5 text-center font-mono font-semibold text-slate-600">${hRow.hourIndex}</td>
+                    <td class="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${hRow.wibRangeLabel}${peakTag}</td>
+                    <td class="px-4 py-2.5 text-center font-mono text-slate-500 whitespace-nowrap">${hRow.utcRangeLabel}</td>
+                    <td class="px-4 py-2.5 text-right font-mono ${rainCellClass}">${formatNumberID(hRow.rainMm, 2)}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-slate-700">${formatNumberID(hRow.cumulativeMm, 2)}</td>
+                    <td class="px-4 py-2.5 text-center font-mono text-slate-600">${hRow.rainyMinutes} mnt</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${hRow.classification.badgeClass}">
+                            ${hRow.classification.label}
+                        </span>
+                    </td>
+                `;
+
+                tr.addEventListener('click', () => {
+                    appState.customHighlightWindow = {
+                        startIdx: hRow.startIdx,
+                        endIdx: hRow.endIdx,
+                        label: `Interval Jam ke-${hRow.hourIndex} (${hRow.wibRangeLabel})`,
+                        rainMm: hRow.rainMm,
+                        rangeText: hRow.wibRangeLabel
+                    };
+                    renderSingleDayDashboard(dayData.dateStr);
+                    document.getElementById('chart-hyetograph').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="3" class="px-4 py-3 text-right uppercase text-xs tracking-wider text-slate-600">Total Akumulasi 24 Jam (07:00 – 07:00 WIB):</td>
+                    <td class="px-4 py-3 text-right font-mono text-sky-800">${formatNumberID(dayData.totalRain, 2)} mm</td>
+                    <td class="px-4 py-3 text-right font-mono text-slate-800">${formatNumberID(dayData.totalRain, 2)} mm</td>
+                    <td class="px-4 py-3 text-center font-mono text-slate-700">${dayData.rainyMinutes} mnt</td>
+                    <td class="px-4 py-3 text-xs font-medium text-slate-600">24 Interval Jam Lokal WIB</td>
+                </tr>
+            `;
+
+            renderHourlyChart(dayData, peakHour);
+        }
+
+        function renderHourlyChart(dayData, peakHour) {
+            const ctx = document.getElementById('chart-hourly').getContext('2d');
+            const labels = dayData.hourlyResults.map(h => h.shortLabel);
+            const values = dayData.hourlyResults.map(h => Number(h.rainMm.toFixed(3)));
+            const colors = dayData.hourlyResults.map(h => {
+                if (appState.customHighlightWindow && appState.customHighlightWindow.startIdx === h.startIdx) {
+                    return 'rgba(245, 158, 11, 0.92)';
+                }
+                if (peakHour && peakHour.rainMm > 0 && h.hourIndex === peakHour.hourIndex) {
+                    return 'rgba(14, 165, 233, 0.95)';
+                }
+                return 'rgba(2, 132, 199, 0.72)';
+            });
+
+            if (appState.hourlyChart) {
+                appState.hourlyChart.destroy();
+            }
+
+            appState.hourlyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Curah Hujan per Jam (mm)',
+                        data: values,
+                        backgroundColor: colors,
+                        borderRadius: 6,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const idx = items[0].dataIndex;
+                                    const hObj = dayData.hourlyResults[idx];
+                                    return `Jam ke-${hObj.hourIndex}: ${hObj.wibRangeLabel}`;
+                                },
+                                label: (item) => {
+                                    const idx = item.dataIndex;
+                                    const hObj = dayData.hourlyResults[idx];
+                                    return [
+                                        `Curah Hujan: ${formatNumberID(hObj.rainMm, 2)} mm`,
+                                        `Kumulatif: ${formatNumberID(hObj.cumulativeMm, 2)} mm`,
+                                        `Klasifikasi: ${hObj.classification.label}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { size: 10, family: 'Inter' },
+                                color: '#475569'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'CH per Jam (mm)',
+                                font: { size: 11, weight: '600', family: 'Inter' },
+                                color: '#475569'
+                            },
+                            grid: { color: '#e2e8f0' },
+                            ticks: {
+                                font: { size: 10, family: 'Inter' },
+                                color: '#64748b'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMultiDayTable() {
+            const tbody = document.getElementById('multiday-tbody');
+            tbody.innerHTML = '';
+
+            appState.availableDates.forEach(dateStr => {
+                const info = appState.dailyCache[dateStr];
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-sky-50/60 cursor-pointer transition';
+                tr.title = 'Klik untuk melihat detail harian tanggal pengamatan ini';
+                tr.addEventListener('click', () => {
+                    document.getElementById('select-date').value = dateStr;
+                    onDateSelectionChanged();
+                });
+
+                const durCells = info.durationResults.map(d => {
+                    const highlight = d.maxR > 0 ? 'text-slate-800' : 'text-slate-400';
+                    return `<td class="px-3 py-2.5 text-right font-mono whitespace-nowrap ${highlight}">
+                        <span class="font-semibold text-sky-700">${formatNumberID(d.maxR, 1)}</span>
+                        <span class="text-slate-400">/</span>
+                        <span>${formatNumberID(d.intensity, 1)}</span>
+                    </td>`;
+                }).join('');
+
+                tr.innerHTML = `
+                    <td class="px-4 py-2.5 font-semibold text-sky-800 sticky left-0 bg-white whitespace-nowrap">${info.obsRangeLabel}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-slate-600">${info.uniqueRecordedCount}</td>
+                    <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-900">${formatNumberID(info.totalRain, 2)}</td>
+                    ${durCells}
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * GRAFIK INTERAKTIF (CHART.JS): HIETOGRAF (07:00 - 06:59 WIB) & KURVA IDF
+         * ============================================================================
+         */
+        function renderHyetographChart(dayData) {
+            const ctx = document.getElementById('chart-hyetograph').getContext('2d');
+            const activeDur = dayData.durationResults.find(d => d.minutes === appState.selectedDurationMin) || dayData.durationResults[5];
+            const customWin = appState.customHighlightWindow;
+
+            let hlStart = activeDur.startIdx;
+            let hlEnd = activeDur.endIdx;
+            let hasRain = activeDur.maxR > 0;
+
+            if (customWin) {
+                hlStart = customWin.startIdx;
+                hlEnd = customWin.endIdx;
+                hasRain = true;
+                document.getElementById('hyetograph-subtitle').textContent = `Sorotan aktif: ${customWin.label} (CH = ${formatNumberID(customWin.rainMm, 2)} mm)`;
+                document.getElementById('highlight-badge').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Interval: ${customWin.rangeText}
+                `;
+            } else {
+                document.getElementById('hyetograph-subtitle').textContent = `Sorotan durasi aktif: ${activeDur.label} (R = ${formatNumberID(activeDur.maxR, 2)} mm)`;
+                document.getElementById('highlight-badge').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Puncak ${activeDur.minutes} mnt: ${activeDur.rangeText}
+                `;
+            }
+
+            const labels = new Array(1440);
+            const barColors = new Array(1440);
+
+            for (let m = 0; m < 1440; m++) {
+                labels[m] = formatObsSlotToWIB(m, true);
+                if (hasRain && m >= hlStart && m < hlEnd) {
+                    barColors[m] = 'rgba(245, 158, 11, 0.92)';
+                } else {
+                    barColors[m] = 'rgba(2, 132, 199, 0.75)';
+                }
+            }
+
+            if (appState.hyetographChart) {
+                appState.hyetographChart.destroy();
+            }
+
+            appState.hyetographChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Curah Hujan (mm/menit)',
+                        data: Array.from(dayData.minuteSeries),
+                        backgroundColor: barColors,
+                        borderWidth: 0,
+                        barPercentage: 1.0,
+                        categoryPercentage: 1.0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => `Pukul ${items[0].label} WIB`,
+                                label: (item) => `Curah Hujan: ${formatNumberID(item.raw, 2)} mm`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: false,
+                                callback: function(val, index) {
+                                    // Tampilkan label sumbu X setiap 2 jam (120 menit): 07:00, 09:00, ..., 05:00 (+1h)
+                                    return index % 120 === 0 ? labels[index] : '';
+                                },
+                                font: { size: 10, family: 'Inter' },
+                                color: '#64748b'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Curah Hujan (mm)',
+                                font: { size: 11, weight: '600', family: 'Inter' },
+                                color: '#475569'
+                            },
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11, family: 'Inter' },
+                                color: '#64748b'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderIDFChart(dayData) {
+            const ctx = document.getElementById('chart-idf').getContext('2d');
+            const labels = dayData.durationResults.map(d => `${d.minutes} mnt`);
+            const intensities = dayData.durationResults.map(d => Number(d.intensity.toFixed(3)));
+            const depths = dayData.durationResults.map(d => Number(d.maxR.toFixed(3)));
+
+            if (appState.idfChart) {
+                appState.idfChart.destroy();
+            }
+
+            appState.idfChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Intensitas Maks, I (mm/jam)',
+                            data: intensities,
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#0284c7',
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.3,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Curah Hujan Maks, R (mm)',
+                            data: depths,
+                            borderColor: '#0d9488',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 4],
+                            borderWidth: 2,
+                            pointBackgroundColor: '#0d9488',
+                            pointRadius: 3.5,
+                            tension: 0.3,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11, family: 'Inter' },
+                                color: '#334155'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${formatNumberID(ctx.raw, 2)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { size: 10, family: 'Inter' },
+                                color: '#64748b'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Intensitas (mm/jam)',
+                                font: { size: 11, weight: '600', family: 'Inter' },
+                                color: '#0284c7'
+                            },
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { size: 10 }, color: '#64748b' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Curah Hujan R (mm)',
+                                font: { size: 11, weight: '600', family: 'Inter' },
+                                color: '#0d9488'
+                            },
+                            grid: { drawOnChartArea: false },
+                            ticks: { font: { size: 10 }, color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * ============================================================================
+         * FITUR EKSPOR: SALIN TSV EXCEL, UNDUH CSV & CETAK / SIMPAN PDF
+         * ============================================================================
+         */
+        function copyTableToExcelTSV() {
+            const data = appState.dailyCache[appState.selectedDate];
+            if (!data) return;
+
+            const lines = [
+                ['Instansi', 'BMKG Stasiun Geofisika Malang @2026', 'Aplikasi', 'SIRAM-BMKG'].join('\t'),
+                ['Tanggal Pengamatan', data.obsRangeLabel, 'Kolom', appState.headers[appState.selectedColIndex]].join('\t'),
+                ['Periode Waktu', 'Durasi (menit)', 'Curah Hujan Maks R (mm)', 'Intensitas Hujan I (mm/jam)', 'Rentang Waktu Puncak (WIB)'].join('\t')
+            ];
+
+            data.durationResults.forEach(row => {
+                lines.push([
+                    row.label,
+                    row.minutes,
+                    row.maxR.toFixed(2).replace('.', ','),
+                    row.intensity.toFixed(2).replace('.', ','),
+                    row.rangeText
+                ].join('\t'));
+            });
+
+            const tsvText = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = tsvText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Tabel berhasil disalin! Silakan tempel (Ctrl+V) langsung di Microsoft Excel.', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin tabel ke clipboard.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function triggerCSVDownload(filename, csvContent) {
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportSingleDayCSV() {
+            const data = appState.dailyCache[appState.selectedDate];
+            if (!data) return;
+
+            const rows = [
+                ['# SIRAM-BMKG - Sistem Informasi & Analisis Intensitas Curah Hujan Maksimum'],
+                ['# BMKG Stasiun Geofisika Malang @2026'],
+                ['# BAGIAN 1: ANALISIS CURAH HUJAN MAKSIMUM & INTENSITAS (10 DURASI)'],
+                ['Tanggal Pengamatan (07:00-06:59 WIB)', 'Periode Waktu', 'Durasi (menit)', 'Curah Hujan Maks R (mm)', 'Intensitas Hujan I (mm/jam)', 'Rentang Waktu Puncak (WIB)'].join(',')
+            ];
+
+            data.durationResults.forEach(r => {
+                rows.push([
+                    `"${data.obsRangeLabel}"`,
+                    `"${r.label}"`,
+                    r.minutes,
+                    r.maxR.toFixed(3),
+                    r.intensity.toFixed(3),
+                    `"${r.rangeText}"`
+                ].join(','));
+            });
+
+            rows.push('');
+            rows.push(['# BAGIAN 2: REKAP CURAH HUJAN (CH) PER JAM WAKTU LOKAL (WIB)']);
+            rows.push(['Jam Ke-', 'Rentang Waktu Lokal (WIB)', 'Padanan Waktu UTC', 'Curah Hujan (mm)', 'Kumulatif (mm)', 'Menit Hujan', 'Klasifikasi BMKG'].join(','));
+
+            data.hourlyResults.forEach(h => {
+                rows.push([
+                    h.hourIndex,
+                    `"${h.wibRangeLabel}"`,
+                    `"${h.utcRangeLabel}"`,
+                    h.rainMm.toFixed(3),
+                    h.cumulativeMm.toFixed(3),
+                    h.rainyMinutes,
+                    `"${h.classification.label}"`
+                ].join(','));
+            });
+
+            triggerCSVDownload(`SIRAM-BMKG_Analisis_Hujan_${data.dateStr}.csv`, rows.join('\n'));
+            showToast(`Mengunduh SIRAM-BMKG_Analisis_Hujan_${data.dateStr}.csv (10 Durasi + CH per Jam WIB)`, 'success');
+        }
+
+        function copyHourlyTableToExcelTSV() {
+            const data = appState.dailyCache[appState.selectedDate];
+            if (!data) return;
+
+            const lines = [
+                ['Instansi', 'BMKG Stasiun Geofisika Malang @2026', 'Aplikasi', 'SIRAM-BMKG'].join('\t'),
+                ['Tanggal Pengamatan', data.obsRangeLabel, 'Kolom', appState.headers[appState.selectedColIndex]].join('\t'),
+                ['Jam Ke-', 'Rentang Waktu Lokal (WIB)', 'Padanan Waktu UTC', 'Curah Hujan (mm)', 'Kumulatif (mm)', 'Menit Hujan', 'Klasifikasi BMKG'].join('\t')
+            ];
+
+            data.hourlyResults.forEach(h => {
+                lines.push([
+                    h.hourIndex,
+                    h.wibRangeLabel,
+                    h.utcRangeLabel,
+                    h.rainMm.toFixed(2).replace('.', ','),
+                    h.cumulativeMm.toFixed(2).replace('.', ','),
+                    h.rainyMinutes,
+                    h.classification.label
+                ].join('\t'));
+            });
+
+            const tsvText = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = tsvText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Tabel CH per Jam (WIB) berhasil disalin ke clipboard!', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin tabel CH per Jam ke clipboard.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function exportHourlyOnlyCSV() {
+            const data = appState.dailyCache[appState.selectedDate];
+            if (!data) return;
+
+            const rows = [
+                ['# SIRAM-BMKG - Rekap Curah Hujan per Jam Waktu Lokal (WIB)'],
+                ['# BMKG Stasiun Geofisika Malang @2026'],
+                ['Tanggal Pengamatan', 'Jam Ke-', 'Rentang Waktu Lokal (WIB)', 'Padanan Waktu UTC', 'Curah Hujan (mm)', 'Kumulatif (mm)', 'Menit Hujan', 'Klasifikasi BMKG'].join(',')
+            ];
+
+            data.hourlyResults.forEach(h => {
+                rows.push([
+                    `"${data.obsRangeLabel}"`,
+                    h.hourIndex,
+                    `"${h.wibRangeLabel}"`,
+                    `"${h.utcRangeLabel}"`,
+                    h.rainMm.toFixed(3),
+                    h.cumulativeMm.toFixed(3),
+                    h.rainyMinutes,
+                    `"${h.classification.label}"`
+                ].join(','));
+            });
+
+            triggerCSVDownload(`SIRAM-BMKG_CH_Per_Jam_WIB_${data.dateStr}.csv`, rows.join('\n'));
+            showToast(`Mengunduh SIRAM-BMKG_CH_Per_Jam_WIB_${data.dateStr}.csv`, 'success');
+        }
+
+        function exportAllDatesCSV() {
+            if (appState.availableDates.length === 0) return;
+
+            const headerCols = ['Tanggal_Pengamatan', 'Periode_WIB', 'Menit_Tercatat', 'Total_Hujan_mm'];
+            DURATIONS.forEach(d => {
+                headerCols.push(`R_${d.minutes}mnt_mm`, `I_${d.minutes}mnt_mm_jam`, `Waktu_Puncak_WIB_${d.minutes}mnt`);
+            });
+
+            const rows = [
+                ['# SIRAM-BMKG - BMKG Stasiun Geofisika Malang @2026'],
+                headerCols.join(',')
+            ];
+
+            appState.availableDates.forEach(dateStr => {
+                const info = appState.dailyCache[dateStr];
+                const rowVals = [dateStr, `"${info.obsRangeLabel}"`, info.uniqueRecordedCount, info.totalRain.toFixed(3)];
+                info.durationResults.forEach(d => {
+                    rowVals.push(d.maxR.toFixed(3), d.intensity.toFixed(3), `"${d.rangeText}"`);
+                });
+                rows.push(rowVals.join(','));
+            });
+
+            triggerCSVDownload(`SIRAM-BMKG_Rekap_MultiHari.csv`, rows.join('\n'));
+            showToast('Mengunduh SIRAM-BMKG_Rekap_MultiHari.csv', 'success');
+        }
+
+        function exportToPDFReport() {
+            updatePrintHeaderMetadata();
+            const origTitle = document.title;
+            const dateTag = appState.selectedDate === 'ALL_DATES' ? 'Semua_Tanggal' : appState.selectedDate;
+            document.title = `SIRAM-BMKG_Laporan_Hujan_${dateTag}`;
+            window.print();
+            setTimeout(() => {
+                document.title = origTitle;
+            }, 500);
+        }
+
+        /**
+         * ============================================================================
+         * EVENT LISTENERS & INISIALISASI
+         * ============================================================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileInput = document.getElementById('file-input');
+            const dropZone = document.getElementById('drop-zone');
+            const selectRainCol = document.getElementById('select-rain-col');
+            const selectCalcMode = document.getElementById('select-calc-mode');
+            const selectDate = document.getElementById('select-date');
+            const btnPrevDate = document.getElementById('btn-prev-date');
+            const btnNextDate = document.getElementById('btn-next-date');
+            const btnTogglePreview = document.getElementById('btn-toggle-preview');
+
+            function handleFile(file) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        parseLoggerDataContent(e.target.result, file.name);
+                    } catch (err) {
+                        showToast(err.message || 'Gagal membaca file data hujan.', 'error');
+                    }
+                };
+                reader.onerror = () => showToast('Terjadi kesalahan saat membaca file.', 'error');
+                reader.readAsText(file);
+            }
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('border-sky-600', 'bg-sky-100/70');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('border-sky-600', 'bg-sky-100/70');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files[0]) {
+                    handleFile(dt.files[0]);
+                }
+            });
+
+            selectRainCol.addEventListener('change', (e) => {
+                appState.selectedColIndex = parseInt(e.target.value, 10);
+                autoDetectCalcMode(appState.selectedColIndex);
+                recomputeAllDates();
+                populateDateDropdown();
+                onDateSelectionChanged();
+                showToast(`Kolom analisis diubah ke "${appState.headers[appState.selectedColIndex]}".`, 'info');
+            });
+
+            selectCalcMode.addEventListener('change', (e) => {
+                appState.calcMode = e.target.value;
+                recomputeAllDates();
+                populateDateDropdown();
+                onDateSelectionChanged();
+                showToast(`Mode perhitungan: ${appState.calcMode === 'incremental' ? 'Langsung / Incremental' : 'Selisih Kumulatif'}.`, 'info');
+            });
+
+            selectDate.addEventListener('change', onDateSelectionChanged);
+
+            btnPrevDate.addEventListener('click', () => {
+                const idx = appState.availableDates.indexOf(appState.selectedDate);
+                if (idx > 0) {
+                    selectDate.value = appState.availableDates[idx - 1];
+                    onDateSelectionChanged();
+                }
+            });
+
+            btnNextDate.addEventListener('click', () => {
+                if (appState.selectedDate === 'ALL_DATES' && appState.availableDates.length > 0) {
+                    selectDate.value = appState.availableDates[0];
+                    onDateSelectionChanged();
+                    return;
+                }
+                const idx = appState.availableDates.indexOf(appState.selectedDate);
+                if (idx >= 0 && idx < appState.availableDates.length - 1) {
+                    selectDate.value = appState.availableDates[idx + 1];
+                    onDateSelectionChanged();
+                }
+            });
+
+            btnTogglePreview.addEventListener('click', () => {
+                const panel = document.getElementById('preview-panel');
+                const label = document.getElementById('preview-btn-label');
+                const isHidden = panel.classList.contains('hidden');
+                if (isHidden) {
+                    panel.classList.remove('hidden');
+                    label.textContent = 'Sembunyikan Pratinjau Header & Konversi Waktu';
+                } else {
+                    panel.classList.add('hidden');
+                    label.textContent = 'Lihat Pratinjau Header & Konversi Waktu (UTC → WIB)';
+                }
+            });
+
+            document.getElementById('btn-copy-tsv').addEventListener('click', copyTableToExcelTSV);
+            document.getElementById('btn-export-day-csv').addEventListener('click', exportSingleDayCSV);
+            document.getElementById('btn-copy-hourly-tsv').addEventListener('click', copyHourlyTableToExcelTSV);
+            document.getElementById('btn-export-hourly-csv').addEventListener('click', exportHourlyOnlyCSV);
+            document.getElementById('btn-export-all-csv').addEventListener('click', exportAllDatesCSV);
+            document.getElementById('btn-export-all-csv-2').addEventListener('click', exportAllDatesCSV);
+            document.getElementById('btn-export-pdf').addEventListener('click', exportToPDFReport);
+            document.getElementById('btn-export-pdf-2').addEventListener('click', exportToPDFReport);
+        });
+    </script>
+</body>
+</html>
